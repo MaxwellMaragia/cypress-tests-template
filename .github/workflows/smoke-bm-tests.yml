@@ -1,0 +1,264 @@
+name: smoke-bm-tests
+
+on:
+  schedule:
+    - cron: "15 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-bm
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: smoke-bm
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 60
+    env:
+      # Per-tenant base URL overrides, optional. Unset repo variables arrive as
+      # empty strings, which the configs and the Slack reporter both treat as
+      # absent and fall back to tenants.json. Set one of these to point a cell
+      # at a different host without editing tenants.json.
+      #
+      # Keys must match the tenant slugs in tenants.json — rename a tenant and
+      # you must rename its variable here too.
+      BM_BASE_URL: ${{ vars.BM_BASE_URL }}
+      BRK_BASE_URL: ${{ vars.BRK_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # Tests never push. Don't leave GITHUB_TOKEN in .git/config.
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Pin npm to the CI-locked version
+        run: npm install -g npm@10.9.8
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The Cypress binary lives outside node_modules, so npm's cache does not
+      # cover it — without this every run re-downloads ~200MB.
+      - name: Cache Cypress binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # `cypress install` is a no-op on a cache hit; `verify` fails fast with a
+      # clear message if the cached binary is corrupt, rather than letting the
+      # run die mid-spec.
+      - name: Install and verify Cypress
+        run: |
+          npx cypress install
+          npx cypress verify
+
+      # Electron ships with Cypress, so no browser provisioning step is needed
+      # (the Playwright equivalent runs `playwright install --with-deps`).
+      # Switch to browser-actions/setup-chrome + --browser chrome if real-Chrome
+      # parity ever matters.
+      #
+      # Tenant selection is a run-time argument, not a config matrix: Cypress
+      # has no equivalent of Playwright projects. cypress.config.js resolves
+      # baseUrl from --env tenant=<slug>.
+      - name: Run Cypress tests
+        id: run
+        continue-on-error: true
+        env:
+          # Viewport for this cell. The runner config maps the name to
+          # width/height — see cypress.config.js for the full list, and for why
+          # this is an env var and not a CLI flag.
+          VIEWPORT: desktop
+          # Shared test password. Cypress maps CYPRESS_<key> onto
+          # Cypress.env('<key>'), so this arrives as Cypress.env('password').
+          # Never put it in cypress.env.json — that file is gitignored and the
+          # committed example carries placeholders only.
+          CYPRESS_password: ${{ secrets.CYPRESS_PASSWORD }}
+        run: |
+          npx cypress run \
+            --browser electron \
+            --spec 'cypress/e2e/smoke/**/*.cy.js' \
+            --env tenant=bm
+
+      # Cypress runs one mocha instance per spec, so mocha-junit-reporter
+      # writes one XML per spec. Yuvee wants a single document — merge them.
+      # [suiteFilename] in reporter-config.json keeps the per-spec names
+      # readable and collision-free.
+      # Yuvee was previously handed an empty junit.xml when mocha-junit-reporter
+      # wrote nothing: jrm reported "0 files processed", exited 0, and a bogus
+      # run with total=0 was published. Guard it, and dump what the reporters
+      # actually produced so the cause is visible in the log next time.
+      - name: Merge per-spec JUnit XML
+        if: always()
+        id: junit
+        run: |
+          shopt -s nullglob
+          files=(results/junit/*.xml)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::warning title=No JUnit XML produced::mocha-junit-reporter wrote nothing to results/junit/. Skipping the Yuvee publish rather than uploading an empty run. Reporter output follows."
+            echo "--- results/ tree ---"
+            ls -R results 2>/dev/null || echo "(no results/ directory)"
+            echo "--- any stray XML in the workspace ---"
+            find . -maxdepth 2 -name '*.xml' -not -path './node_modules/*' 2>/dev/null || true
+            echo "produced=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Merging ${#files[@]} per-spec file(s)."
+          npx jrm junit.xml "results/junit/*.xml"
+          echo "junit.xml has $(grep -c '<testcase' junit.xml) testcase(s)."
+          echo "produced=true" >> "$GITHUB_OUTPUT"
+
+      # Translate mochawesome output into the Playwright JSON reporter shape so
+      # post-cell-summary.mjs and generate-failed-rerun.mjs run UNMODIFIED
+      # (bar the file-level rerun granularity Cypress forces). Must precede the
+      # artifact upload and the Slack post, both of which consume results.json.
+      - name: Build results.json for Slack + rerun generator
+        if: always()
+        run: node scripts/cypress-results-adapter.mjs
+
+      - name: Upload results.json for failed-rerun generator
+        if: steps.run.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-smoke-bm-tests
+          path: results.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      # Publish JUnit results to Yuvee.
+      #
+      # continue-on-error so a Yuvee outage cannot turn a green test cell red —
+      # a reporting problem must not masquerade as a test failure.
+      # Correlate screenshots to the individual test that produced them.
+      # Without a manifest the publisher still uploads every artifact, but
+      # attaches them to the run as a whole — the difference between "this test
+      # failed, here is its screenshot" and "here are N files, good luck".
+      # Emits an empty artifact-paths when nothing was produced (a green run):
+      # the publisher errors on a path it cannot read, so we must not name a
+      # directory that does not exist.
+      # The publisher walks artifacts-path and uploads whatever it finds, so
+      # skipping these in the manifest is not enough — they must not be on
+      # disk. Cypress produces no bookkeeping file of its own here, so this is
+      # defence in depth: it catches a stray .DS_Store or editor dotfile, and
+      # keeps the step identical to the Playwright repo, where it removes
+      # test-results/.last-run.json (written on EVERY run, green ones
+      # included). Safe to delete: CI checks out fresh.
+      - name: Drop runner bookkeeping from the artifact dirs
+        if: always()
+        env:
+          ARTIFACT_DIRS: cypress/screenshots
+        run: |
+          IFS=',' read -ra DIRS <<< "$ARTIFACT_DIRS"
+          for d in "${DIRS[@]}"; do
+            [ -d "$d" ] || continue
+            find "$d" -type f -name '.*' -print -delete
+          done
+
+      - name: Build Yuvee artifact manifest
+        if: always() && steps.junit.outputs.produced == 'true'
+        id: artifacts
+        env:
+          ARTIFACT_DIRS: cypress/screenshots
+        run: |
+          node scripts/build-artifact-manifest.mjs
+          # Name only directories that exist AND hold something: the publisher
+          # errors on a path it cannot read, and a green run may create none of
+          # them. Derived from ARTIFACT_DIRS above so this step and the manifest
+          # builder can never disagree about which dirs are in play — adding a
+          # dir (e.g. a videos folder) is a one-line change to ARTIFACT_DIRS.
+          #
+          # artifacts-path takes ONE PATH PER LINE, not a comma-separated list,
+          # so emit a MULTI-LINE step output via the heredoc form.
+          FOUND=()
+          IFS=',' read -ra DIRS <<< "$ARTIFACT_DIRS"
+          for d in "${DIRS[@]}"; do
+            if [ -d "$d" ] && [ -n "$(ls -A "$d" 2>/dev/null)" ]; then FOUND+=("$d"); fi
+          done
+          echo "Artifact dirs handed to the publisher: ${FOUND[*]:-(none)}"
+          {
+            echo "paths<<__ARTIFACT_PATHS__"
+            if [ ${#FOUND[@]} -gt 0 ]; then printf '%s\n' "${FOUND[@]}"; fi
+            echo "__ARTIFACT_PATHS__"
+          } >> "$GITHUB_OUTPUT"
+          # Never hand the publisher a manifest path it cannot read: loadManifest
+          # reads the file outside its try/catch, so a missing file throws rather
+          # than degrading. Empty input means "no manifest", which is safe.
+          if [ -f artifact-manifest.json ]; then
+            echo "manifest=artifact-manifest.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "manifest=" >> "$GITHUB_OUTPUT"
+          fi
+
+      # What was DEPLOYED on the site under test — one line for the viewer's
+      # "Release" field on the Environment card (yuvee-v2 #114/#116). The Jobs
+      # sites self-report at <base>/release.txt; a site without the file, or an
+      # unreachable one, leaves the field empty. Additive, like all reporting:
+      # never fails the job.
+      - name: Resolve release under test
+        id: refctx
+        if: always()
+        continue-on-error: true
+        env:
+          TENANT: bm
+        run: node scripts/build-ref-context.mjs >> "$GITHUB_OUTPUT"
+
+      - name: Publish test results to Yuvee
+        id: yuvee
+        if: always() && steps.junit.outputs.produced == 'true'
+        continue-on-error: true
+        uses: RingierIMU/yuvee-v2/publisher@v1
+        with:
+          api-url: ${{ vars.YUVEE_API_URL }}
+          token: ${{ secrets.YUVEE_TOKEN }}
+          project-id: ${{ vars.YUVEE_PROJECT_ID }}
+          environment-id: bm
+          framework: cypress
+          # What was deployed on the site under test (viewer "Release" field).
+          # Empty when the site publishes no /release.txt — treated as absent.
+          ref-context: ${{ steps.refctx.outputs.label }}
+          junit-path: junit.xml
+          artifacts-path: ${{ steps.artifacts.outputs.paths }}
+          artifacts-manifest: ${{ steps.artifacts.outputs.manifest }}
+
+      - name: Post run summary to Slack
+        if: always()
+        # continue-on-error: the job colour must reflect the TESTS. Without
+        # this, a Slack outage or missing token turns a green run red AND its
+        # failure skips the "mark failed" gate below, so failing tests stop
+        # marking the job — wrong in both directions.
+        continue-on-error: true
+        env:
+          # Slack: set one repository variable — SLACK_CHANNEL (e.g.
+          # "#qa-alerts"), and the inherited bot posts there. A repo
+          # that sets its own SLACK_WEBHOOK_URL keeps using it instead.
+          # Precedence and the private-channel caveat: scripts/lib/slack.mjs
+          #
+          # The org secret is GROWTHDAY_QA_SLACK_BOT_TOKEN; the scripts read
+          # SLACK_BOT_TOKEN. Mapping it here keeps the shared transport free
+          # of any org-specific secret naming — only this line changes if the
+          # secret is ever renamed again.
+          SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
+          SLACK_BOT_TOKEN: ${{ secrets.GROWTHDAY_QA_SLACK_BOT_TOKEN }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SUITE: smoke
+          TENANT: bm
+          RESULTS_PATH: results.json
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # NOTE: github.run_started_at does not exist in the github context
+          # (the donor set it and it silently evaluated to empty). Omitted
+          # deliberately — post-cell-summary.mjs defaults RUN_TIMESTAMP to
+          # the current time, which is what the donor effectively used too.
+          YUVEE_RUN_URL: ${{ steps.yuvee.outputs.yuvee-run-url }}
+          YUVEE_OUTCOME: ${{ steps.yuvee.outcome }}
+        run: node scripts/post-cell-summary.mjs
+
+      - name: Mark cell failed if tests failed
+        if: steps.run.outcome == 'failure'
+        run: exit 1

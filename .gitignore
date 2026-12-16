@@ -1,0 +1,30 @@
+node_modules/
+.DS_Store
+
+# Machine-local Claude Code state. CLAUDE.md itself IS tracked.
+.claude/settings.local.json
+
+# Local debugging scratch
+scratch_*.txt
+err.txt
+
+# Cypress run artefacts
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/
+
+# Generated per run — published to Yuvee and Slack, never committed
+results/
+junit.xml
+results.json
+
+# Credentials — never commit real values. The committed *.example files carry
+# placeholders only; the real ones stay local and reach CI as secrets.
+.env
+.env.*
+*.env
+*.env.json
+cypress.env.json
+# Negations last: these carry placeholders only and MUST stay tracked.
+!.env.example
+!cypress.env.example.json

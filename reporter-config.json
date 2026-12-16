@@ -1,0 +1,14 @@
+{
+  "reporterEnabled": "mocha-junit-reporter, mochawesome",
+  "mochaJunitReporterReporterOptions": {
+    "mochaFile": "results/junit/results-[hash].xml",
+    "testsuitesTitle": true,
+    "rootSuiteTitle": "Cypress"
+  },
+  "mochawesomeReporterOptions": {
+    "reportDir": "results/mochawesome",
+    "overwrite": false,
+    "html": false,
+    "json": true
+  }
+}

@@ -1,0 +1,88 @@
+# Changelog
+
+Changes to this template that matter to repos created from it. Newest first.
+Pull them into your repo with the `sync-from-template` skill ("sync from the
+template"); it shows you the entries added since your last sync.
+
+Each entry says what changed and, when your repo needs more than a sync, what
+to do: **Action** lines.
+
+Maintainers: add an entry under **Unreleased** in the same PR as any change a
+consumer repo would notice, and cite the PR number once the PR is open — the
+sync skill uses it to tell which entries a repo already has, so cite the PR
+that merges into `main` (not one merged into another branch). Use an
+**Action** line only for work a sync does not do. When it merges, the date
+heading replaces Unreleased.
+
+## Unreleased
+
+Nothing yet.
+
+## 2026-10-09
+
+- **Heartbeat picks its own cell.** The weekly heartbeat no longer watches a
+  hardcoded cell. It picks the cell with an active schedule that should have
+  fired most recently, sets its freshness window from that cell's cron, and
+  counts only scheduled runs. With no scheduled cell it posts a quiet note
+  instead of an alert. Adding, pausing or deleting a cell no longer touches
+  `heartbeat.yml`. (#35)
+- **`add-test-workflow` works without the demo cell.** It used to read
+  `smoke-bm-tests.yml` as its reference; it now uses its own template when
+  that file is gone. (#36)
+- **Tenants drive the rerun allowlist.** The failed-rerun generator builds
+  its tenant list from `tenants.json`, so the regex and its test fixtures are
+  no longer edited per repo. A new test checks that the `environment` choices
+  in `on-demand-tests.yml` match `tenants.json`. (#39)
+  **Action:** if any `tenants.json` key is not a lowercase slug (a-z, 0-9,
+  single hyphens) or starts with a viewport name (`desktop`, `wide`, `ipad`,
+  `mobile`), rename it; failed-run reruns stop until you do.
+- **`add-test-workflow` accepts hyphenated tenants** in its final checks
+  (`TENANT: admin-prod` used to be reported as a failure). (#40)
+- **This changelog.** (#38)
+- **New skill: `modify-test-workflow`.** Move, pause or remove a cell's
+  schedule, add one to a manual-only cell, or add and remove specs. (#33)
+- **New skill: `sync-from-template`.** Brings template changes into your repo
+  with a three-way merge on a branch. (#32)
+  Repos created before this need the skill file copied in once by hand;
+  after that, syncs keep it current.
+- **README:** token expiry check, the workflow skills, and template sync.
+  (#34)
+
+## 2026-10-08
+
+- **New workflow: `token-expiry-check`.** Every Tuesday it checks that
+  `WORKFLOW_GEN_TOKEN` still works and posts the days left to Slack; it
+  alerts with `@channel` in the last week and when the token is expired,
+  missing or has no access. (#30, #31)
+  It uses the Slack settings and token you already have, so the sync is all
+  it needs.
+
+## 2026-09-23
+
+- **Release under test on the Yuvee run page.** Cells read `<base>/release.txt`
+  from the site under test and pass it to the publisher as `ref-context`,
+  shown as "Release" in the viewer. (#29)
+  **Action:** your own cells are not in the template, so add the "Resolve
+  release under test" step and the `ref-context` input to each one (the sync
+  skill offers the edit per cell).
+- **Artifacts attached to the right test** when one test title is a prefix
+  of another. (#28)
+
+## 2026-09-09
+
+- **Heartbeat separates the pulse from the outcome.** "Did a scheduled run
+  happen recently" and "how did the last run end" are now two separate
+  signals in the message. (#27)
+- **README:** day-to-day guide, and the real error message for an expired
+  `WORKFLOW_GEN_TOKEN`. (#26)
+
+## 2026-08-24
+
+- **Heartbeat names itself after the repo** instead of "Sports", or after
+  `PROJECT_LABEL` if you set one. (#25)
+- **Hyphenated tenants work with base-URL overrides** (`crm-base` →
+  `CRM_BASE_BASE_URL`). (#24)
+- **`npm run admin-request` shortens long token names** to GitHub's
+  40-character limit. (#24)
+
+Earlier history: `git log` in this repo.
