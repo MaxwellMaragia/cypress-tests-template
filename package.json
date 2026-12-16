@@ -1,7 +1,7 @@
 {
   "name": "growth-day-qa-cypress",
   "version": "1.0.0",
-  "description": "Growth Day QA — Cypress E2E suite",
+  "description": "Cypress E2E test suite template",
   "private": true,
   "scripts": {
     "cy:open": "cypress open",

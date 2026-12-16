@@ -13,8 +13,8 @@
 //                                       SLACK_CHANNEL (e.g. "#qa-alerts") is
 //                                       the ONLY thing a QA engineer sets, as
 //                                       a repo variable; the token is mapped
-//                                       in the workflow from the org secret
-//                                       GROWTHDAY_QA_SLACK_BOT_TOKEN.
+//                                       in the workflow from the GitHub secret
+//                                       SLACK_BOT_TOKEN.
 //   See scripts/lib/slack.mjs.
 //   SUITE              required — e.g. "seo" or "priority"
 //   TENANT             required — a key of tenants.json, e.g. "t1"

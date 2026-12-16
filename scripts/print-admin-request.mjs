@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Prints the #pe-devs message asking @it-support to approve this repo's PAT
-// request and add the repo to the shared Slack secret, with the repo path, the
+// Prints the message asking your GitHub org admin to approve this repo's PAT
+// request and give the repo the Slack bot token secret, with the repo path, the
 // token name, the doc link and your name already filled in.
 //
 // The README carries the same message with placeholders, because a template
@@ -81,7 +81,7 @@ async function askPatName() {
 
 const patName = await askPatName();
 
-console.log(`Hi @it-support 👋
+console.log(`Hi 👋
 
 Please approve two things for a QA test repo.
 
@@ -93,8 +93,8 @@ ASKED BY: ${name}
    Organization settings → Personal access tokens → Pending requests.
    I have already saved the value as the repo secret — you never need it.
 
-2. Add this repo to the GROWTHDAY_QA_SLACK_BOT_TOKEN access list, so the
-   Slack step can post.
+2. Add this repo to the SLACK_BOT_TOKEN access list (org secret),
+   so the Slack step can post.
 
 Steps: ${doc}
 

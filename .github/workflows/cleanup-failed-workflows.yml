@@ -5,8 +5,8 @@ name: cleanup-failed-workflows
 # prevent bloat" intent.
 
 on:
-  # schedule:
-  #   - cron: "30 */6 * * *"  # every 6 hours at :30
+  schedule:
+    - cron: "30 */6 * * *"  # every 6 hours at :30
   workflow_dispatch:
 
 permissions:
@@ -18,6 +18,10 @@ concurrency:
 
 jobs:
   sweep:
+    # PAUSE_SCHEDULES=true (repo variable) skips scheduled runs; manual runs
+    # still work. The template repo sets it so it never runs on a timer —
+    # repos made from the template do not inherit variables.
+    if: github.event_name != 'schedule' || vars.PAUSE_SCHEDULES != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

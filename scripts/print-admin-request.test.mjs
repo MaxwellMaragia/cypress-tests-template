@@ -1,5 +1,5 @@
 // The printed message is the whole interface between a QA engineer and
-// @it-support: they paste it and nothing else. A bad parse does not throw — it
+// their org admin: they paste it and nothing else. A bad parse does not throw — it
 // prints a plausible-looking message naming the wrong repo, or a doc link that
 // 404s, and the first person to notice is an admin who cannot act on it.
 //
@@ -125,14 +125,14 @@ test('outside a git repo it still prints, so nobody sees a stack trace', () => {
   const out = run({ gitRepo: false });
   assert.match(out, /^REPO: <ORG>\/<REPO-NAME>$/m);
   assert.match(out, /Approve my fine-grained PAT request named:/);
-  assert.match(out, /GROWTHDAY_QA_SLACK_BOT_TOKEN access list/);
+  assert.match(out, /SLACK_BOT_TOKEN access list/);
 });
 
 test('the ask names both jobs and never asks for the token value', () => {
   const out = run({ remote: 'git@github.com:RingierIMU/x.git' });
   assert.match(out, /Pending requests/);
-  assert.match(out, /GROWTHDAY_QA_SLACK_BOT_TOKEN/);
-  assert.match(out, /@it-support/);
+  assert.match(out, /SLACK_BOT_TOKEN/);
+  assert.match(out, /^Hi 👋$/m);
   // The whole point of asking for the name and not the value. If this line
   // ever goes, an admin starts expecting to be sent a secret in Slack.
   assert.match(out, /you never need it/);

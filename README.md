@@ -1,6 +1,6 @@
-# growth-day-qa-cypress
+# cypress-tests-template
 
-Cypress end-to-end tests for Growth Day QA. Cells run on a schedule in GitHub
+A template for Cypress end-to-end test suites. Cells run on a schedule in GitHub
 Actions, publish results to Yuvee, and post a summary to Slack.
 
 Tests live in `cypress/e2e/`. See [.claude/CLAUDE.md](.claude/CLAUDE.md) for how
@@ -9,7 +9,15 @@ the cells, viewports and reporting chain fit together.
 ## First-time setup
 
 A new repo made from this template needs two secrets before its first run. You
-create one of them yourself. **@it-support** approves it and does the other.
+create one of them yourself; your admin approves it and sets up the other.
+
+> **Who is "your admin"?** This template is not tied to any organization.
+> Wherever this page says *your admin*, read: **whoever owns your GitHub
+> organization** (to approve tokens and org secrets) and **your Slack
+> workspace admin** (to install the Slack app). Reach them however your team
+> normally does. If the repo lives under your **personal** GitHub account, you
+> are the admin: no approval is needed, and you follow
+> [docs/qa-secrets-admin-setup.md](docs/qa-secrets-admin-setup.md) yourself.
 
 Everything else — `SLACK_CHANNEL` and the Yuvee settings — you set under
 **Settings → Secrets and variables → Actions** with no help needed.
@@ -24,12 +32,13 @@ built-in `GITHUB_TOKEN` is not allowed to do. That is what this token is for.
 3. Click **Personal access tokens**, then **Fine-grained tokens**.
 4. Click **Generate new token**.
 5. **Token name:** `qa-workflow-gen-` followed by **this repository's own
-   name** — so in a repo called `jobradar24-cypress`, that is
-   `qa-workflow-gen-jobradar24-cypress`. Keep the convention: it is how
-   @it-support finds your request in the approval queue, and it is what Step 3
+   name** — so in a repo called `my-app-cypress`, that is
+   `qa-workflow-gen-my-app-cypress`. Keep the convention: it is how
+   your admin finds your request in the approval queue, and it is what Step 3
    suggests. Unsure of the exact string? Run `npm run admin-request` first and
    copy the name it offers.
-6. **Resource owner:** `RingierIMU`
+6. **Resource owner:** the **organization that owns this repo** — or your own
+   account, if the repo is under your personal account
 7. **Expiration:** 1 year, or the longest allowed. The weekly token check
    warns you in Slack during the token's last week — see
    [Keeping your token alive](#keeping-your-token-alive--the-weekly-token-check).
@@ -62,7 +71,7 @@ automatically to every fine-grained token and cannot be switched off. And
 > Step 2 — nowhere else.**
 >
 > - **Never paste it into Slack, a ticket, a document, a note app, or a message
->   to @it-support.** Nobody needs the value but you. The approver only needs
+>   to your admin.** Nobody needs the value but you. The approver only needs
 >   the token's *name*.
 > - Beware clipboard managers that keep history, and terminals that log
 >   commands. Browser → GitHub secret field, in one move.
@@ -80,10 +89,10 @@ automatically to every fine-grained token and cannot be switched off. And
 5. Click **Add secret**.
 
 Do this before asking for approval. The token already exists but stays inert
-until an org owner approves it, so saving it early costs nothing and losing the
+until an org owner approves it (personal-account repos need no approval), so saving it early costs nothing and losing the
 value costs you a regenerate.
 
-### Step 3 — Ask @it-support
+### Step 3 — Ask your admin
 
 ```sh
 npm run admin-request
@@ -92,20 +101,23 @@ npm run admin-request
 It asks for your token name and suggests `qa-workflow-gen-` plus this
 repository's name — the same string as Step 1 — so press Enter to accept it.
 Then it prints the message below with your repo, your name and the link filled
-in. Paste the output in **#pe-devs**.
+in. Send the output to your admin (see
+[Who is "your admin"?](#first-time-setup)) through your team's usual channel.
+Repo under your personal account? Skip this step and follow
+[docs/qa-secrets-admin-setup.md](docs/qa-secrets-admin-setup.md) yourself.
 
 If you typed a different name in Step 1, type that one here instead: the
-message has to name the token that actually exists, or @it-support cannot find
+message has to name the token that actually exists, or your admin cannot find
 it.
 
 Or copy this and fill in the capitalised parts yourself:
 
 ```text
-Hi @it-support 👋
+Hi 👋
 
 Please approve two things for a QA test repo.
 
-REPO: RingierIMU/<PUT-YOUR-REPO-NAME-HERE>
+REPO: <YOUR-ORG>/<PUT-YOUR-REPO-NAME-HERE>
 ASKED BY: <PUT-YOUR-NAME-HERE>
 
 1. Approve my fine-grained PAT request named:
@@ -113,10 +125,10 @@ ASKED BY: <PUT-YOUR-NAME-HERE>
    Organization settings → Personal access tokens → Pending requests.
    I have already saved the value as the repo secret — you never need it.
 
-2. Add this repo to the GROWTHDAY_QA_SLACK_BOT_TOKEN access list, so the
-   Slack step can post.
+2. Add this repo to the SLACK_BOT_TOKEN access list (org secret),
+   so the Slack step can post.
 
-Steps: https://github.com/RingierIMU/<PUT-YOUR-REPO-NAME-HERE>/blob/main/docs/qa-secrets-admin-setup.md
+Steps: https://github.com/<YOUR-ORG>/<PUT-YOUR-REPO-NAME-HERE>/blob/main/docs/qa-secrets-admin-setup.md
 
 Thank you!
 ```
@@ -131,7 +143,7 @@ run has to go green.
 
 **What that proves:** the secret is set, your token has been approved, and it
 can read this repo. A token still awaiting approval — or one you created under
-your own account instead of `RingierIMU` — gets past the first step and then
+your own account instead of the repo's organization — gets past the first step and then
 fails *Checkout main with PAT for push*.
 
 **What it does not prove:** the two write permissions. With no leftover
@@ -151,7 +163,7 @@ and the cleanup sweep stop working, and the error they show is a permission
 error on checkout — nothing says "expired". The `token-expiry-check` workflow
 tells you before that happens.
 
-**What it does.** Every Tuesday at 06:00 UTC (08:00 SAST) it calls the GitHub
+**What it does.** Every Tuesday at 06:00 UTC it calls the GitHub
 API with the token, reads the expiry date GitHub sends back, and posts the
 result to your Slack channel:
 
@@ -161,7 +173,7 @@ result to your Slack channel:
 | `WORKFLOW_GEN_TOKEN EXPIRES IN <N> DAYS` | 7 days or less left. Posted with `@channel`. | red |
 | `WORKFLOW_GEN_TOKEN EXPIRED` | Expired or revoked. | red |
 | `WORKFLOW_GEN_TOKEN NOT SET` | The repo secret does not exist. | red |
-| `WORKFLOW_GEN_TOKEN HAS NO REPO ACCESS` | Still waiting for approval, or created under your own account instead of `RingierIMU`. | red |
+| `WORKFLOW_GEN_TOKEN HAS NO REPO ACCESS` | Still waiting for approval, or created under your own account instead of the repo's organization. | red |
 
 The red alerts repeat every week until the token is fixed. If GitHub itself is
 down or rate-limiting, the run fails without posting, so it never claims your
@@ -191,7 +203,7 @@ not create a new one.
    with the new date.
 
 Regenerating keeps the token's name, permissions and org approval, so there is
-nothing to ask @it-support. Only if GitHub shows the token as pending approval,
+nothing to ask your admin. Only if GitHub shows the token as pending approval,
 or the check reports `HAS NO REPO ACCESS`, ask again with
 `npm run admin-request` (Step 3).
 
@@ -297,7 +309,7 @@ written for Claude, readable by humans.
 
 ### Staying up to date with the template
 
-This repo was created from `RingierIMU/growth-day-qa-cypress`, the
+This repo was created from `MaxwellMaragia/cypress-tests-template`, the
 template. The template keeps improving — reporting fixes, new workflows such as
 `token-expiry-check`, updated skills. But "Use this template" copies the files
 once, with no shared git history, so later template changes never reach this
@@ -345,9 +357,10 @@ Claude to abandon the sync.
 
 | Name | Kind | Where it lives |
 |---|---|---|
-| `YUVEE_API_URL`, `YUVEE_TOKEN` | variable / secret | org-level, inherited — never set per repo |
-| `GROWTHDAY_QA_SLACK_BOT_TOKEN` | secret | org-level — IT adds your repo to its access list (setup Step 3) |
+| `YUVEE_API_URL`, `YUVEE_TOKEN` | variable / secret | org level (shared by every QA repo) or this repo |
+| `SLACK_BOT_TOKEN` | secret | org level (your admin gives this repo access, setup Step 3) or this repo — the bot token of your own Slack app; see [docs/qa-secrets-admin-setup.md](docs/qa-secrets-admin-setup.md) |
 | `YUVEE_PROJECT_ID` | variable | this repo — your project's id in the viewer |
-| `SLACK_CHANNEL` | variable | this repo (falls back to the org default) |
+| `SLACK_CHANNEL` | variable | this repo, or org level as a shared default — **your** results channel, e.g. `#qa-results`; nothing is preset |
 | `WORKFLOW_GEN_TOKEN` | secret | this repo — the PAT from first-time setup |
 | `SLACK_WEBHOOK_URL` | secret | this repo, optional — post through a webhook instead of the shared bot; overrides `SLACK_CHANNEL` when present |
+| `PAUSE_SCHEDULES` | variable | this repo, optional — `true` skips every **scheduled** run (manual runs still work). Set on the template repo itself so it never runs on a timer; repos made from the template do not inherit it |

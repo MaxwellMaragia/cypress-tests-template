@@ -1,11 +1,11 @@
 ---
 name: sync-from-template
-description: Pull the latest changes from the growth-day-qa-cypress template into this Cypress QA repo. Works out which template version the repo was created from, computes a three-way diff per file, applies the clean parts, walks you through conflicts, and leaves everything uncommitted for review. Use when asked to sync with the template, update from the template, get the latest template changes, or pull in a template fix.
+description: Pull the latest changes from the cypress-tests-template template into this Cypress QA repo. Works out which template version the repo was created from, computes a three-way diff per file, applies the clean parts, walks you through conflicts, and leaves everything uncommitted for review. Use when asked to sync with the template, update from the template, get the latest template changes, or pull in a template fix.
 ---
 
 # Sync this repo from the Cypress template
 
-This repo was created from `RingierIMU/growth-day-qa-cypress` with "Use this
+This repo was created from `MaxwellMaragia/cypress-tests-template` with "Use this
 template" (`gh repo create --template`). That gives the repo a single
 `Initial commit` with **no shared git history** with the template, so
 `git merge` and `git cherry-pick` do not work. This skill does a three-way
@@ -41,14 +41,14 @@ Hard rules:
 2. Confirm this is a Cypress repo: `cypress.config.js` exists at the root.
    If it does not, stop — this skill only syncs from the Cypress template.
 3. Confirm the origin with
-   `gh api repos/RingierIMU/<this-repo> --jq .template_repository.full_name`.
-   Expect `RingierIMU/growth-day-qa-cypress`. If it is null, the repo was not
+   `gh api repos/<owner>/<this-repo> --jq .template_repository.full_name`.
+   Expect `MaxwellMaragia/cypress-tests-template`. If it is null, the repo was not
    made from the template (e.g. cloned and pushed): say so, and continue only
    if the user confirms.
 4. Fetch the template into a private ref (no remote is added):
 
    ```sh
-   git fetch --no-tags https://github.com/RingierIMU/growth-day-qa-cypress.git main
+   git fetch --no-tags https://github.com/MaxwellMaragia/cypress-tests-template.git main
    git update-ref refs/template/main FETCH_HEAD
    ```
 
@@ -244,7 +244,7 @@ asks.
 
    ```json
    {
-     "template": "RingierIMU/growth-day-qa-cypress",
+     "template": "MaxwellMaragia/cypress-tests-template",
      "base": "<full sha of refs/template/main>",
      "synced": "<YYYY-MM-DD>"
    }

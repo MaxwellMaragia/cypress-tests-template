@@ -230,7 +230,7 @@ jobs:
           SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
           YUVEE_RUN_URL: ${{ steps.yuvee.outputs.yuvee-run-url }}
           YUVEE_OUTCOME: ${{ steps.yuvee.outcome }}
-          SLACK_BOT_TOKEN: ${{ secrets.GROWTHDAY_QA_SLACK_BOT_TOKEN }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           SUITE: on-demand
           TENANT: ${{ inputs.environment }}

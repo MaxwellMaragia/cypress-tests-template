@@ -1,6 +1,6 @@
-# growth-day-qa-cypress
+# cypress-tests-template
 
-Cypress E2E suite for Growth Day QA. Standalone — there is **no sibling
+Cypress E2E suite template. Standalone — there is **no sibling
 application repo** to read source from, so selectors cannot be verified against
 templates or component source. Confirm them against the running site before
 committing a spec.
@@ -212,12 +212,12 @@ of"*. Membership, and therefore the invite step, stops being a precondition
 for public channels.
 
 The token behind it lives in the **org-level GitHub secret
-`GROWTHDAY_QA_SLACK_BOT_TOKEN`**, inherited by every QA repo — the same
+`SLACK_BOT_TOKEN`**, inherited by every QA repo — the same
 pattern as `YUVEE_API_URL` and `YUVEE_PROJECT_ID`. Each workflow maps
 it to the env var the scripts read:
 
 ```yaml
-SLACK_BOT_TOKEN: ${{ secrets.GROWTHDAY_QA_SLACK_BOT_TOKEN }}
+SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
 ```
 
 That indirection is deliberate: `scripts/lib/slack.mjs` knows nothing about
@@ -321,7 +321,7 @@ account.** Both destinations are HTTP APIs reached with a token:
 - **Yuvee** — `YUVEE_API_URL` and `YUVEE_PROJECT_ID` (org-level variables),
   `YUVEE_TOKEN` (org-level secret).
 - **Slack** — `SLACK_CHANNEL` (variable) plus the inherited
-  `GROWTHDAY_QA_SLACK_BOT_TOKEN`, per the section above.
+  `SLACK_BOT_TOKEN`, per the section above.
 
 **To onboard a new repo cloned from this one:** set `SLACK_CHANNEL` if the org
 default is not the channel you want, and confirm the Yuvee project ID. Nothing

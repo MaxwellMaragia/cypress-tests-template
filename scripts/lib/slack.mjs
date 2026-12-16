@@ -10,7 +10,7 @@
 //
 //   SLACK_BOT_TOKEN   the shared QA bot's token, installed once to the
 //                     workspace by an admin. It reaches the job from the
-//                     org-level GitHub secret GROWTHDAY_QA_SLACK_BOT_TOKEN,
+//                     GitHub secret SLACK_BOT_TOKEN (repo or org level),
 //                     mapped to this name in each workflow's env block, so
 //                     nothing here depends on that naming. Scopes:
 //                       chat:write         — post at all
@@ -115,7 +115,7 @@ export function slackConfigError() {
   if (token && !channel) {
     return 'SLACK_BOT_TOKEN is set but SLACK_CHANNEL is empty, and there is no SLACK_WEBHOOK_URL to fall back to. Set a repository variable SLACK_CHANNEL (e.g. #qa-alerts) — Settings → Secrets and variables → Actions → Variables. That is the only Slack setup this repo needs.';
   }
-  return 'No Slack destination configured. Expected the inherited bot token (org secret GROWTHDAY_QA_SLACK_BOT_TOKEN, mapped to SLACK_BOT_TOKEN in the workflow) plus a SLACK_CHANNEL variable, or a repo-specific SLACK_WEBHOOK_URL.';
+  return 'No Slack destination configured. Expected the inherited bot token (GitHub secret SLACK_BOT_TOKEN, mapped to the SLACK_BOT_TOKEN env var in the workflow) plus a SLACK_CHANNEL variable, or a repo-specific SLACK_WEBHOOK_URL.';
 }
 
 // Accept anything a human might paste into a GitHub variable:
@@ -183,7 +183,7 @@ function explain(error, channel, extra) {
     case 'account_inactive':
     case 'token_revoked':
     case 'token_expired':
-      return `the shared Slack bot token is invalid or revoked (${error}). It comes from the org-level GitHub secret GROWTHDAY_QA_SLACK_BOT_TOKEN — ask the QA infrastructure owner to rotate it. Nothing to change in this repo.`;
+      return `the shared Slack bot token is invalid or revoked (${error}). It comes from the GitHub secret SLACK_BOT_TOKEN — get a fresh Bot User OAuth Token from your Slack app (or your Slack workspace admin) and update that secret wherever it is stored (repo or org).`;
     case 'missing_scope':
       return `the shared Slack app is missing the "${extra?.needed || 'required'}" scope. Org-level fix — nothing to change in this repo.`;
     case 'restricted_action':

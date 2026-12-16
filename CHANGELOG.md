@@ -16,13 +16,20 @@ heading replaces Unreleased.
 
 ## Unreleased
 
-- **Schedules ship commented out.** Every `schedule:` block in the template
-  (`smoke-bm`, `smoke-brk`, `heartbeat`, `token-expiry-check`,
-  `cleanup-failed-workflows`) is now commented out, so the template repo
-  itself never runs on a timer. `workflow_dispatch` still works.
-  **Action:** when you sync, keep your own repo's live `schedule:` blocks:
-  reject the hunk that comments them out. A new repo created from the
-  template must uncomment the schedules it wants.
+- **Public template, no org ties.** The README, admin setup doc and
+  `npm run admin-request` message no longer name a company, admin handle or
+  Slack channel: they say *your admin* (your GitHub org owner / Slack
+  workspace admin) and *your* `SLACK_CHANNEL`. The sync skill now fetches
+  from `MaxwellMaragia/cypress-tests-template`.
+- **Slack secret renamed to `SLACK_BOT_TOKEN`.** Every workflow now maps
+  `secrets.SLACK_BOT_TOKEN` (was `secrets.GROWTHDAY_QA_SLACK_BOT_TOKEN`).
+  **Action:** store your Slack app's bot token as a `SLACK_BOT_TOKEN` secret
+  (repo or org level) — see `docs/qa-secrets-admin-setup.md` — or keep your
+  old secret name by editing the `SLACK_BOT_TOKEN:` env line in each cell.
+- **`PAUSE_SCHEDULES` variable.** Scheduled jobs skip when the repo variable
+  `PAUSE_SCHEDULES` is `true`; manual runs are unaffected. The template repo
+  sets it so it never runs on a timer. Repos made from the template do not
+  inherit variables, so nothing changes for them unless they set it.
 
 ## 2026-10-09
 

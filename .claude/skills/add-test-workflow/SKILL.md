@@ -120,9 +120,8 @@ off since the day it was created is worse, because a suite that passes at the
 wrong hour looks exactly like a suite that passes — nothing in the run, the
 Slack message or the report says "this fired at the wrong time".
 
-Present a list with `AskUserQuestion`. These four cover the RingierIMU
-footprint — the QA team and both tenants sit in East/South Africa, and the
-group's engineering offices are CET and UK:
+Present a list with `AskUserQuestion`. These four are the defaults; the user
+can type any other IANA zone through "Other":
 
 | Option | IANA zone | Offset | Observes DST? |
 |---|---|---|---|
@@ -693,12 +692,12 @@ jobs:
           # that sets its own SLACK_WEBHOOK_URL keeps using it instead.
           # Precedence and the private-channel caveat: scripts/lib/slack.mjs
           #
-          # The org secret is GROWTHDAY_QA_SLACK_BOT_TOKEN; the scripts read
-          # SLACK_BOT_TOKEN. Mapping it here keeps the shared transport free
-          # of any org-specific secret naming — only this line changes if the
-          # secret is ever renamed again.
+          # The GitHub secret SLACK_BOT_TOKEN (repo or org level) holds your
+          # Slack app's bot token. Mapping it here keeps the shared transport
+          # free of secret naming — only this line changes if you store the
+          # token under another name.
           SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
-          SLACK_BOT_TOKEN: ${{ secrets.GROWTHDAY_QA_SLACK_BOT_TOKEN }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           # cellName in post-cell-summary.mjs is `${SUITE}-${TENANT}`, so the
           # viewport segment rides in SUITE and TENANT stays a bare tenants.json

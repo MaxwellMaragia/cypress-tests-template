@@ -11,7 +11,7 @@ a QA engineer who may never have set up a GitHub repo — never ask them to writ
 YAML, a glob, or a git command; derive everything and show them what you did.
 
 Reference implementations (read before generating anything):
-- Boilerplate structure: `RingierIMU/growth-day-qa-cypress` / `-playwright`
+- Boilerplate structure: `MaxwellMaragia/cypress-tests-template` / `-playwright`
   (cells, tenants.json, reporting chain, `add-test-workflow` skill)
 - Migration reference: `RingierIMU/ritdu-jobs-cypress` (dispatch inputs,
   env map, creds pattern)
@@ -67,7 +67,7 @@ and stop).
 
 **Otherwise, clone the template — the user confirms, never chooses blind.**
 The detected (or converged-target) framework picks it: Cypress →
-`RingierIMU/growth-day-qa-cypress`, Playwright → `-playwright`. Say which and
+`MaxwellMaragia/cypress-tests-template`, Playwright → `-playwright`. Say which and
 why, get a yes, then create the team repo from it (name:
 `ritdu-<product>-<framework>`, private, under RingierIMU):
 `gh repo create RingierIMU/<name> --template RingierIMU/growth-day-qa-<fw> --private --clone`
@@ -232,7 +232,7 @@ the generated cell:
 - JUnit chain: per-spec XML → merge (`jrm`) → single file for the publisher;
   guard the empty case (skip publish + warn when zero testcases — defect #11).
 - Slack notification per run — the standard: org-level qa-test-reporter bot
-  token (`GROWTHDAY_QA_SLACK_BOT_TOKEN`, inherited by template clones) + the
+  token (`SLACK_BOT_TOKEN`, inherited by template clones) + the
   `SLACK_CHANNEL` repo variable (default channel applies if unset). Verified
   on the reference repo 2026-08-18. Repos not cloned from a template must be
   added to the org secret's list (ask Max). Webhook override

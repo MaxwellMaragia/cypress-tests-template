@@ -16,8 +16,8 @@ name: token-expiry-check
 # token expired".
 
 on:
-  # schedule:
-  #   - cron: "0 6 * * 2"  # Tuesdays 06:00 UTC (08:00 SAST)
+  schedule:
+    - cron: "0 6 * * 2"  # Tuesdays 06:00 UTC (08:00 SAST)
   workflow_dispatch:
     inputs:
       simulate:
@@ -31,6 +31,10 @@ permissions:
 
 jobs:
   check:
+    # PAUSE_SCHEDULES=true (repo variable) skips scheduled runs; manual runs
+    # still work. The template repo sets it so it never runs on a timer —
+    # repos made from the template do not inherit variables.
+    if: github.event_name != 'schedule' || vars.PAUSE_SCHEDULES != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -136,7 +140,7 @@ jobs:
         env:
           # Same Slack wiring as every other reporter: see scripts/lib/slack.mjs.
           SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
-          SLACK_BOT_TOKEN: ${{ secrets.GROWTHDAY_QA_SLACK_BOT_TOKEN }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           PROBLEM: ${{ steps.check.outputs.problem }}
           EXPIRY: ${{ steps.check.outputs.expiry }}

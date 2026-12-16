@@ -1,8 +1,8 @@
 name: smoke-brk-tests
 
 on:
-  # schedule:
-  #   - cron: "25 2 * * *"
+  schedule:
+    - cron: "25 2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -14,6 +14,10 @@ concurrency:
 
 jobs:
   test:
+    # PAUSE_SCHEDULES=true (repo variable) skips scheduled runs; manual runs
+    # still work. The template repo sets it so it never runs on a timer —
+    # repos made from the template do not inherit variables.
+    if: github.event_name != 'schedule' || vars.PAUSE_SCHEDULES != 'true'
     name: smoke-brk
     runs-on: ubicloud-standard-2
     timeout-minutes: 60
@@ -240,12 +244,12 @@ jobs:
           # that sets its own SLACK_WEBHOOK_URL keeps using it instead.
           # Precedence and the private-channel caveat: scripts/lib/slack.mjs
           #
-          # The org secret is GROWTHDAY_QA_SLACK_BOT_TOKEN; the scripts read
-          # SLACK_BOT_TOKEN. Mapping it here keeps the shared transport free
-          # of any org-specific secret naming — only this line changes if the
-          # secret is ever renamed again.
+          # The GitHub secret SLACK_BOT_TOKEN (repo or org level) holds your
+          # Slack app's bot token. Mapping it here keeps the shared transport
+          # free of secret naming — only this line changes if you store the
+          # token under another name.
           SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
-          SLACK_BOT_TOKEN: ${{ secrets.GROWTHDAY_QA_SLACK_BOT_TOKEN }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           SUITE: smoke
           TENANT: brk
