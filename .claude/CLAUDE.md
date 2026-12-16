@@ -13,7 +13,7 @@ JavaScript, not TypeScript — no `tsconfig.json`, specs are `.cy.js`.
 URLs:
 
 ```json
-{ "bm": "https://www.brightermonday.co.ke", "brk": "https://www.buyrentkenya.com" }
+{ "bm": "https://example.com", "brk": "https://httpbin.org" }
 ```
 
 Everything derives from it — the projects/config, the `TenantSlug` union, the
@@ -119,12 +119,12 @@ deliberately not renamed (renaming breaks the failed-rerun listener entry).
 `ubuntu-latest` runners. A cell runs `--spec 'cypress/e2e/smoke/**/*.cy.js' --env tenant=<tenant>`.
 
 **The suite is deliberately tenant-asymmetric.** The single test asserts
-BrighterMonday's exact home-page title, so:
+example.com's exact home-page title (`Example Domain`), so:
 
 | Cell | Tenant | Expected |
 |---|---|---|
-| `smoke-bm` | brightermonday.co.ke | **passes** |
-| `smoke-brk` | buyrentkenya.com | **fails** |
+| `smoke-bm` | example.com | **passes** |
+| `smoke-brk` | httpbin.org | **fails** |
 
 `smoke-brk` failing is the point — it is what exercises the failed-rerun
 generation path. Do not "fix" it.
