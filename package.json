@@ -1,5 +1,5 @@
 {
-  "name": "growth-day-qa-cypress",
+  "name": "cypress-tests-template",
   "version": "1.0.0",
   "description": "Cypress E2E test suite template",
   "private": true,

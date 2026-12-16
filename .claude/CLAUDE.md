@@ -115,8 +115,8 @@ deliberately not renamed (renaming breaks the failed-rerun listener entry).
 
 ## CI layout — 2 cells
 
-`smoke × (bm | brk)`, one scheduled workflow each, on `ubicloud-standard-2`
-runners. A cell runs `--spec 'cypress/e2e/smoke/**/*.cy.js' --env tenant=<tenant>`.
+`smoke × (bm | brk)`, one scheduled workflow each, on GitHub-hosted
+`ubuntu-latest` runners. A cell runs `--spec 'cypress/e2e/smoke/**/*.cy.js' --env tenant=<tenant>`.
 
 **The suite is deliberately tenant-asymmetric.** The single test asserts
 BrighterMonday's exact home-page title, so:
