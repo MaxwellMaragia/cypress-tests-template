@@ -24,7 +24,7 @@ Hard rules:
   unless the user says so after reviewing.
 - Never touch specs (`cypress/e2e/**`), fixtures (`cypress/fixtures/**`),
   this repo's own support files (`cypress/support/commands.js`,
-  `cypress/support/yuvee_commands.js`, `cypress/support/setup-node-events.js`),
+  `cypress/support/testledger_commands.js`, `cypress/support/setup-node-events.js`),
   `plans.json`, `MIGRATION.md`, `config/environments.json`, or any workflow
   file the template does not have, except generated cells updated with the
   user's explicit approval in Step 4.

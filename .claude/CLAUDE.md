@@ -37,20 +37,20 @@ Every workflow that runs the suite sets `VIEWPORT` explicitly:
 
 | `VIEWPORT` | Viewport | Origin |
 |---|---|---|
-| `desktop` (config default) | 1366x768 | Yuvee desktop plans |
+| `desktop` (config default) | 1366x768 | TestLedger desktop plans |
 | `wide` | 1920x1080 | commodity desktop panel |
 | `ipad` | 768x1024 portrait | Cypress `ipad-2`/`ipad-mini` preset |
 | `ipad-landscape` | 1024x768 | the same device rotated |
-| `mobile` | 414x896 portrait | Yuvee mobile plans |
+| `mobile` | 414x896 portrait | TestLedger mobile plans |
 
 **desktop and mobile are migration fidelity, not preference.** 1366x768 is what
-the Yuvee desktop plans actually ran with, and 414x896 is the mobile plans'
-portrait viewport (per `plans.json`). Several Yuvee plans are mobile, so a plan
+the TestLedger desktop plans actually ran with, and 414x896 is the mobile plans'
+portrait viewport (per `plans.json`). Several TestLedger plans are mobile, so a plan
 rebuilt as a desktop-only cell is not the same test. **Those two must never
 drift.** Revisiting them happens after cut-over, from real user analytics — not
 while rebuilding plans that have to match.
 
-The other three carry no such constraint — they exist for suites with no Yuvee
+The other three carry no such constraint — they exist for suites with no TestLedger
 ancestor. Note there is deliberately **no `laptop`**: 1366x768 already *is* a
 laptop-class panel, so a 1280x800 cell beside it renders near-identically for
 double the CI cost and no reviewer can tell why both exist.
@@ -93,7 +93,7 @@ options exceed `AskUserQuestion`'s four-per-question limit, it asks device class
 first and only narrows portrait-vs-landscape for iPad. `delete-test-workflow`
 removes a cell and every reference to it — the listener entry, any ephemeral
 `failed-<cell>.yml` and these docs — and reports the
-traces it cannot remove (Yuvee runs, Actions run history).
+traces it cannot remove (TestLedger runs, Actions run history).
 The on-demand workflow exposes the viewport as the `viewport` choice input.
 
 **The viewport is part of the cell name**: `<suite>-<viewport>-<tenant>`, e.g.
@@ -153,7 +153,7 @@ Two artefacts come out of one run, and each has exactly one consumer:
 ```
 cypress run (cypress-multi-reporters)
 ├─ mocha-junit-reporter → results/junit/[suiteFilename].xml
-│                          → npx jrm junit.xml → Yuvee
+│                          → npx jrm junit.xml → TestLedger
 └─ mochawesome          → results/mochawesome/*.json
                            → scripts/cypress-results-adapter.mjs
                            → results.json (Playwright shape)
@@ -161,11 +161,11 @@ cypress run (cypress-multi-reporters)
                                → generate-failed-rerun.mjs (rerun)
 ```
 
-**Yuvee is the only report destination.** There is no second HTML report and no
-object store — the Slack message's `VIEW IN YUVEE` link is the run's report.
+**TestLedger is the only report destination.** There is no second HTML report and no
+object store — the Slack message's `VIEW IN TESTLEDGER` link is the run's report.
 
 - **The merge step is not optional.** Cypress runs one mocha instance per spec,
-  so JUnit lands as one XML per spec; Yuvee wants a single document.
+  so JUnit lands as one XML per spec; TestLedger wants a single document.
 - **`post-cell-summary.mjs` and the Slack half of the pipeline are inherited
   byte-for-byte from the Playwright platform** and hard-parse the Playwright
   JSON reporter shape. The adapter exists so they need no Cypress fork. Do not
@@ -181,17 +181,17 @@ object store — the Slack message's `VIEW IN YUVEE` link is the run's report.
 
 ## Reporting — non-negotiables
 
-- **Yuvee is the report. Never gh-pages, never StatiCrypt, never a
+- **TestLedger is the report. Never gh-pages, never StatiCrypt, never a
   self-hosted HTML bundle.** Reports blew past GitHub's 100MB push limit;
   that path is dead, and the object-store path that replaced it has since been
-  removed in favour of Yuvee alone.
-- `YUVEE_API_URL` **must** include the `https://` scheme, despite the Yuvee docs
+  removed in favour of TestLedger alone.
+- `TESTLEDGER_API_URL` **must** include the `https://` scheme, despite the TestLedger docs
   omitting it. `framework: cypress` is a first-class value for the publisher.
-- **Reporting is additive — it never gates a test result.** The Yuvee publish
+- **Reporting is additive — it never gates a test result.** The TestLedger publish
   step and the Slack post are both `continue-on-error`, so a reporting outage
   cannot turn a green cell red. Keep it that way.
 - The publish step is gated on the JUnit merge having produced a document.
-  Yuvee was once handed an empty `junit.xml` and published a run with
+  TestLedger was once handed an empty `junit.xml` and published a run with
   `total=0`; the guard exists so a reporter that wrote nothing skips the
   publish instead of inventing a passing run.
 
@@ -213,7 +213,7 @@ for public channels.
 
 The token behind it lives in the **org-level GitHub secret
 `SLACK_BOT_TOKEN`**, inherited by every QA repo — the same
-pattern as `YUVEE_API_URL` and `YUVEE_PROJECT_ID`. Each workflow maps
+pattern as `TESTLEDGER_API_URL` and `TESTLEDGER_PROJECT_ID`. Each workflow maps
 it to the env var the scripts read:
 
 ```yaml
@@ -318,13 +318,13 @@ would have posted fine, or waves through one that cannot post at all.
 **This repo contains no infrastructure code, and reporting needs no cloud
 account.** Both destinations are HTTP APIs reached with a token:
 
-- **Yuvee** — `YUVEE_API_URL` and `YUVEE_PROJECT_ID` (org-level variables),
-  `YUVEE_TOKEN` (org-level secret).
+- **TestLedger** — `TESTLEDGER_API_URL` and `TESTLEDGER_PROJECT_ID` (org-level variables),
+  `TESTLEDGER_TOKEN` (org-level secret).
 - **Slack** — `SLACK_CHANNEL` (variable) plus the inherited
   `SLACK_BOT_TOKEN`, per the section above.
 
 **To onboard a new repo cloned from this one:** set `SLACK_CHANNEL` if the org
-default is not the channel you want, and confirm the Yuvee project ID. Nothing
+default is not the channel you want, and confirm the TestLedger project ID. Nothing
 else — no Terraform to apply, no role to provision, no per-repo cloud secret.
 
 Renaming the repo is safe: nothing derives a resource name from

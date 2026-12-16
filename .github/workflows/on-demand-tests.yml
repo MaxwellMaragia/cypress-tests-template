@@ -2,7 +2,7 @@ name: on-demand-tests
 
 # One manual workflow for ad-hoc runs. The scheduled cells are deliberately
 # untouched by this: they are the contract (one cell = one Slack message = one
-# Yuvee run per tenant), and folding them into a parameterised workflow would
+# TestLedger run per tenant), and folding them into a parameterised workflow would
 # make a nightly failure harder to attribute, not easier.
 #
 # workflow_dispatch ONLY. Never pull_request: a QA suite that runs on PRs from
@@ -39,7 +39,7 @@ on:
           - ipad-landscape    # 1024x768
           - mobile            # 414x896 portrait
 
-# Least privilege: this workflow only reads the repo. Reporting goes to Yuvee
+# Least privilege: this workflow only reads the repo. Reporting goes to TestLedger
 # and Slack, neither of which needs an id-token.
 permissions:
   contents: read
@@ -122,7 +122,7 @@ jobs:
           shopt -s nullglob
           files=(results/junit/*.xml)
           if [ ${#files[@]} -eq 0 ]; then
-            echo "::warning title=No JUnit XML produced::Skipping the Yuvee publish rather than uploading an empty run."
+            echo "::warning title=No JUnit XML produced::Skipping the TestLedger publish rather than uploading an empty run."
             echo "produced=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -154,7 +154,7 @@ jobs:
             find "$d" -type f -name '.*' -print -delete
           done
 
-      - name: Build Yuvee artifact manifest
+      - name: Build TestLedger artifact manifest
         if: always() && steps.junit.outputs.produced == 'true'
         id: artifacts
         env:
@@ -187,7 +187,7 @@ jobs:
           fi
 
       # What was DEPLOYED on the site under test — one line for the viewer's
-      # "Release" field on the Environment card (yuvee-v2 #114/#116). The Jobs
+      # "Release" field on the Environment card (testledger #114/#116). The Jobs
       # sites self-report at <base>/release.txt; a site without the file, or an
       # unreachable one, leaves the field empty. Additive, like all reporting:
       # never fails the job.
@@ -199,15 +199,15 @@ jobs:
           TENANT: ${{ inputs.environment }}
         run: node scripts/build-ref-context.mjs >> "$GITHUB_OUTPUT"
 
-      - name: Publish test results to Yuvee
-        id: yuvee
+      - name: Publish test results to TestLedger
+        id: testledger
         if: always() && steps.junit.outputs.produced == 'true'
         continue-on-error: true
-        uses: RingierIMU/yuvee-v2/publisher@v1
+        uses: MaxwellMaragia/testledger/publisher@v1
         with:
-          api-url: ${{ vars.YUVEE_API_URL }}
-          token: ${{ secrets.YUVEE_TOKEN }}
-          project-id: ${{ vars.YUVEE_PROJECT_ID }}
+          api-url: ${{ vars.TESTLEDGER_API_URL }}
+          token: ${{ secrets.TESTLEDGER_TOKEN }}
+          project-id: ${{ vars.TESTLEDGER_PROJECT_ID }}
           # The tenant, not "ci" — the viewer keeps per-environment history,
           # and an ad-hoc run against bm belongs with the nightly bm runs.
           environment-id: ${{ inputs.environment }}
@@ -228,8 +228,8 @@ jobs:
         continue-on-error: true
         env:
           SLACK_CHANNEL: ${{ vars.SLACK_CHANNEL }}
-          YUVEE_RUN_URL: ${{ steps.yuvee.outputs.yuvee-run-url }}
-          YUVEE_OUTCOME: ${{ steps.yuvee.outcome }}
+          TESTLEDGER_RUN_URL: ${{ steps.testledger.outputs.testledger-run-url }}
+          TESTLEDGER_OUTCOME: ${{ steps.testledger.outcome }}
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           SUITE: on-demand

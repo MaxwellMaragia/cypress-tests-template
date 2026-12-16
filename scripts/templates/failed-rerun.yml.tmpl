@@ -1,7 +1,7 @@
 # Ephemeral rerun for a recent failure of the parent <<CELL>> cell.
 # Self-destructs ~24h after creation via cleanup-failed-workflows.yml.
-# Mirrors the parent cell pipeline: JUnit to Yuvee, and a Slack summary.
-# It publishes as its own Yuvee run, so it never overwrites the parent's.
+# Mirrors the parent cell pipeline: JUnit to TestLedger, and a Slack summary.
+# It publishes as its own TestLedger run, so it never overwrites the parent's.
 #
 # File content is deterministic per failing-spec set — provenance (parent
 # run ID, generation timestamp) lives in the generating commit message
@@ -78,7 +78,7 @@ jobs:
             --spec '<<TEST_FILTERS>>' \
             --env tenant=<<PROJECT>>
 
-      # Yuvee was previously handed an empty junit.xml when mocha-junit-reporter
+      # TestLedger was previously handed an empty junit.xml when mocha-junit-reporter
       # wrote nothing: jrm reported "0 files processed", exited 0, and a bogus
       # run with total=0 was published. Guard it, and dump what the reporters
       # actually produced so the cause is visible in the log next time.
@@ -89,7 +89,7 @@ jobs:
           shopt -s nullglob
           files=(results/junit/*.xml)
           if [ ${#files[@]} -eq 0 ]; then
-            echo "::warning title=No JUnit XML produced::mocha-junit-reporter wrote nothing to results/junit/. Skipping the Yuvee publish rather than uploading an empty run. Reporter output follows."
+            echo "::warning title=No JUnit XML produced::mocha-junit-reporter wrote nothing to results/junit/. Skipping the TestLedger publish rather than uploading an empty run. Reporter output follows."
             echo "--- results/ tree ---"
             ls -R results 2>/dev/null || echo "(no results/ directory)"
             echo "--- any stray XML in the workspace ---"
@@ -106,11 +106,11 @@ jobs:
         if: always()
         run: node scripts/cypress-results-adapter.mjs
 
-      # A rerun is a separate GitHub Actions run, and Yuvee keys run identity on
+      # A rerun is a separate GitHub Actions run, and TestLedger keys run identity on
       # (project, provider, repository, github_run_id, github_run_attempt), so
       # this publishes as its own run and cannot rewrite the parent's results.
       # It is deliberately PARTIAL — only the specs that failed — which is what
-      # makes Yuvee's "fixed" analytics work: those tests get a newer
+      # makes TestLedger's "fixed" analytics work: those tests get a newer
       # latest_status while everything else keeps the parent run's.
       #
       # Correlate screenshots to the individual test that produced them.
@@ -134,7 +134,7 @@ jobs:
             find "$d" -type f -name '.*' -print -delete
           done
 
-      - name: Build Yuvee artifact manifest
+      - name: Build TestLedger artifact manifest
         if: always() && steps.junit.outputs.produced == 'true'
         id: artifacts
         env:
@@ -169,7 +169,7 @@ jobs:
       # continue-on-error, exactly as in the parent cell: a reporting outage
       # must never change what a rerun says about the tests.
       # What was DEPLOYED on the site under test — one line for the viewer's
-      # "Release" field on the Environment card (yuvee-v2 #114/#116). The Jobs
+      # "Release" field on the Environment card (testledger #114/#116). The Jobs
       # sites self-report at <base>/release.txt; a site without the file, or an
       # unreachable one, leaves the field empty. Additive, like all reporting:
       # never fails the job.
@@ -181,15 +181,15 @@ jobs:
           TENANT: <<PROJECT>>
         run: node scripts/build-ref-context.mjs >> "$GITHUB_OUTPUT"
 
-      - name: Publish test results to Yuvee
-        id: yuvee
+      - name: Publish test results to TestLedger
+        id: testledger
         if: always() && steps.junit.outputs.produced == 'true'
         continue-on-error: true
-        uses: RingierIMU/yuvee-v2/publisher@v1
+        uses: MaxwellMaragia/testledger/publisher@v1
         with:
-          api-url: ${{ vars.YUVEE_API_URL }}
-          token: ${{ secrets.YUVEE_TOKEN }}
-          project-id: ${{ vars.YUVEE_PROJECT_ID }}
+          api-url: ${{ vars.TESTLEDGER_API_URL }}
+          token: ${{ secrets.TESTLEDGER_TOKEN }}
+          project-id: ${{ vars.TESTLEDGER_PROJECT_ID }}
           environment-id: <<PROJECT>>
           framework: cypress
           # What was deployed on the site under test (viewer "Release" field).
@@ -199,7 +199,7 @@ jobs:
           artifacts-path: ${{ steps.artifacts.outputs.paths }}
           artifacts-manifest: ${{ steps.artifacts.outputs.manifest }}
 
-      # Slack post carries the Yuvee run link. We pass
+      # Slack post carries the TestLedger run link. We pass
       # SUITE=failed-<<SUITE>> so cellName resolves to failed-<<CELL>> while
       # TENANT=<<PROJECT>> remains a valid tenants.json key for base-URL
       # resolution.
@@ -227,8 +227,8 @@ jobs:
           TENANT: <<PROJECT>>
           RESULTS_PATH: results.json
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          YUVEE_RUN_URL: ${{ steps.yuvee.outputs.yuvee-run-url }}
-          YUVEE_OUTCOME: ${{ steps.yuvee.outcome }}
+          TESTLEDGER_RUN_URL: ${{ steps.testledger.outputs.testledger-run-url }}
+          TESTLEDGER_OUTCOME: ${{ steps.testledger.outcome }}
           # NOTE: github.run_started_at does not exist in the github context
           # (the donor set it and it silently evaluated to empty). Omitted
           # deliberately — post-cell-summary.mjs defaults RUN_TIMESTAMP to

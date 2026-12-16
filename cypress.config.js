@@ -20,9 +20,9 @@ function resolveBaseUrl(tenant) {
 // flags.
 //
 // desktop 1366x768 and mobile 414x896 are migration fidelity, not taste:
-// 1366x768 is what the Yuvee desktop plans actually ran with, and 414x896 is
+// 1366x768 is what the TestLedger desktop plans actually ran with, and 414x896 is
 // the portrait viewport of the mobile plans (per plans.json). Those two must
-// never drift. The rest were added later for suites with no Yuvee ancestor,
+// never drift. The rest were added later for suites with no TestLedger ancestor,
 // from Cypress's own cy.viewport() presets (ipad-2/ipad-mini is 768x1024) and
 // the commodity 1920x1080 panel. Leaving the viewport unset would silently use
 // Cypress's 1000x660 default, which matches none of them.

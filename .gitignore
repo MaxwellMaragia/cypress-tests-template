@@ -13,7 +13,7 @@ cypress/screenshots/
 cypress/videos/
 cypress/downloads/
 
-# Generated per run — published to Yuvee and Slack, never committed
+# Generated per run — published to TestLedger and Slack, never committed
 results/
 junit.xml
 results.json

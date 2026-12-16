@@ -96,7 +96,7 @@ a collision.
 
 **Change only the time, never the cadence.** `add-test-workflow` always
 writes a daily `M H * * *`, but existing cells carry other cadences —
-migrated cells copy the Yuvee plan's cron verbatim, e.g. `0 1 * * 1-5`
+migrated cells copy the TestLedger plan's cron verbatim, e.g. `0 1 * * 1-5`
 (weekdays), `0 3 * * 5` (Fridays), `20 * * * *` (hourly). Before asking for
 a time, read the current cron and say its cadence back in plain words:
 
@@ -225,7 +225,7 @@ Cypress cells come in two shapes. Detect which one before changing anything:
 | Shape | How to recognise it | Where the specs are |
 | --- | --- | --- |
 | **Generated** (by `add-test-workflow`) | `--spec '<list>'` on one line in the `Run Cypress tests` step | one quoted, comma-separated string; entries are folder globs (`cypress/e2e/<folder>/**/*.cy.js`) or single spec files |
-| **Migrated** (from a Yuvee plan) | a `SPEC_LIST: \|` block, then a guard `if [ "$COUNT" -ne <N> ]` | one spec file per line in `SPEC_LIST`; never globs |
+| **Migrated** (from a TestLedger plan) | a `SPEC_LIST: \|` block, then a guard `if [ "$COUNT" -ne <N> ]` | one spec file per line in `SPEC_LIST`; never globs |
 
 **Check for a count guard first.** Run
 `grep -nE '"\$COUNT" -ne [0-9]+' "$f"` before matching the table. A cell with
@@ -304,7 +304,7 @@ and get the same confirmation — or offer single files instead.
 
 ### 4d — Migrated cells: record the change
 
-The cell's spec list came from a Yuvee plan, so `plans.json` and the cell now
+The cell's spec list came from a TestLedger plan, so `plans.json` and the cell now
 disagree. Ask whether to add a dated line to `MIGRATION.md` saying which
 specs were added or removed and why. Never edit `plans.json`.
 

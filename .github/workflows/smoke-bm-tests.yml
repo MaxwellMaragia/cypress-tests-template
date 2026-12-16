@@ -92,10 +92,10 @@ jobs:
             --env tenant=bm
 
       # Cypress runs one mocha instance per spec, so mocha-junit-reporter
-      # writes one XML per spec. Yuvee wants a single document — merge them.
+      # writes one XML per spec. TestLedger wants a single document — merge them.
       # [suiteFilename] in reporter-config.json keeps the per-spec names
       # readable and collision-free.
-      # Yuvee was previously handed an empty junit.xml when mocha-junit-reporter
+      # TestLedger was previously handed an empty junit.xml when mocha-junit-reporter
       # wrote nothing: jrm reported "0 files processed", exited 0, and a bogus
       # run with total=0 was published. Guard it, and dump what the reporters
       # actually produced so the cause is visible in the log next time.
@@ -106,7 +106,7 @@ jobs:
           shopt -s nullglob
           files=(results/junit/*.xml)
           if [ ${#files[@]} -eq 0 ]; then
-            echo "::warning title=No JUnit XML produced::mocha-junit-reporter wrote nothing to results/junit/. Skipping the Yuvee publish rather than uploading an empty run. Reporter output follows."
+            echo "::warning title=No JUnit XML produced::mocha-junit-reporter wrote nothing to results/junit/. Skipping the TestLedger publish rather than uploading an empty run. Reporter output follows."
             echo "--- results/ tree ---"
             ls -R results 2>/dev/null || echo "(no results/ directory)"
             echo "--- any stray XML in the workspace ---"
@@ -136,9 +136,9 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      # Publish JUnit results to Yuvee.
+      # Publish JUnit results to TestLedger.
       #
-      # continue-on-error so a Yuvee outage cannot turn a green test cell red —
+      # continue-on-error so a TestLedger outage cannot turn a green test cell red —
       # a reporting problem must not masquerade as a test failure.
       # Correlate screenshots to the individual test that produced them.
       # Without a manifest the publisher still uploads every artifact, but
@@ -165,7 +165,7 @@ jobs:
             find "$d" -type f -name '.*' -print -delete
           done
 
-      - name: Build Yuvee artifact manifest
+      - name: Build TestLedger artifact manifest
         if: always() && steps.junit.outputs.produced == 'true'
         id: artifacts
         env:
@@ -201,7 +201,7 @@ jobs:
           fi
 
       # What was DEPLOYED on the site under test — one line for the viewer's
-      # "Release" field on the Environment card (yuvee-v2 #114/#116). The Jobs
+      # "Release" field on the Environment card (testledger #114/#116). The Jobs
       # sites self-report at <base>/release.txt; a site without the file, or an
       # unreachable one, leaves the field empty. Additive, like all reporting:
       # never fails the job.
@@ -213,15 +213,15 @@ jobs:
           TENANT: bm
         run: node scripts/build-ref-context.mjs >> "$GITHUB_OUTPUT"
 
-      - name: Publish test results to Yuvee
-        id: yuvee
+      - name: Publish test results to TestLedger
+        id: testledger
         if: always() && steps.junit.outputs.produced == 'true'
         continue-on-error: true
-        uses: RingierIMU/yuvee-v2/publisher@v1
+        uses: MaxwellMaragia/testledger/publisher@v1
         with:
-          api-url: ${{ vars.YUVEE_API_URL }}
-          token: ${{ secrets.YUVEE_TOKEN }}
-          project-id: ${{ vars.YUVEE_PROJECT_ID }}
+          api-url: ${{ vars.TESTLEDGER_API_URL }}
+          token: ${{ secrets.TESTLEDGER_TOKEN }}
+          project-id: ${{ vars.TESTLEDGER_PROJECT_ID }}
           environment-id: bm
           framework: cypress
           # What was deployed on the site under test (viewer "Release" field).
@@ -259,8 +259,8 @@ jobs:
           # (the donor set it and it silently evaluated to empty). Omitted
           # deliberately — post-cell-summary.mjs defaults RUN_TIMESTAMP to
           # the current time, which is what the donor effectively used too.
-          YUVEE_RUN_URL: ${{ steps.yuvee.outputs.yuvee-run-url }}
-          YUVEE_OUTCOME: ${{ steps.yuvee.outcome }}
+          TESTLEDGER_RUN_URL: ${{ steps.testledger.outputs.testledger-run-url }}
+          TESTLEDGER_OUTCOME: ${{ steps.testledger.outcome }}
         run: node scripts/post-cell-summary.mjs
 
       - name: Mark cell failed if tests failed
