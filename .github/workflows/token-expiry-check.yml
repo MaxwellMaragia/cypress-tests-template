@@ -16,8 +16,8 @@ name: token-expiry-check
 # token expired".
 
 on:
-  schedule:
-    - cron: "0 6 * * 2"  # Tuesdays 06:00 UTC (08:00 SAST)
+  # schedule:
+  #   - cron: "0 6 * * 2"  # Tuesdays 06:00 UTC (08:00 SAST)
   workflow_dispatch:
     inputs:
       simulate:

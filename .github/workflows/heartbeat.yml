@@ -1,8 +1,8 @@
 name: heartbeat
 
 on:
-  schedule:
-    - cron: "0 9 * * 1"  # Mondays 09:00 UTC (11:00 SAST)
+  # schedule:
+  #   - cron: "0 9 * * 1"  # Mondays 09:00 UTC (11:00 SAST)
   workflow_dispatch:
 
 permissions:

@@ -16,7 +16,13 @@ heading replaces Unreleased.
 
 ## Unreleased
 
-Nothing yet.
+- **Schedules ship commented out.** Every `schedule:` block in the template
+  (`smoke-bm`, `smoke-brk`, `heartbeat`, `token-expiry-check`,
+  `cleanup-failed-workflows`) is now commented out, so the template repo
+  itself never runs on a timer. `workflow_dispatch` still works.
+  **Action:** when you sync, keep your own repo's live `schedule:` blocks:
+  reject the hunk that comments them out. A new repo created from the
+  template must uncomment the schedules it wants.
 
 ## 2026-10-09
 
